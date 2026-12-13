@@ -89,8 +89,10 @@ export class CafeRoom extends Node3D {
     for (let i = 0; i < 15; i++) {                                            // vertical slats
       add(box(0.1, 0.48, 0.02), M.trimWood, -3.36 + i * 0.48, 0.34, 0.46);
     }
-    add(box(0.07, 0.66, 0.8), M.walnut, -3.685, 0.33, 0.05);                  // end caps
-    add(box(0.07, 0.66, 0.8), M.walnut, 3.685, 0.33, 0.05);
+    // end caps top out at y=0.62, inside the slab's thickness (0.59..0.66): two faces
+    // can never be coplanar at the counter edge — that overlap was the z-fight band
+    add(box(0.07, 0.62, 0.8), M.walnut, -3.685, 0.31, 0.05);
+    add(box(0.07, 0.62, 0.8), M.walnut, 3.685, 0.31, 0.05);
 
     // ---------- back bar ----------
     add(box(9.6, 0.9, 0.7), M.bar, -0.2, 0.45, -3.7, 0, 0, 0, false, true);

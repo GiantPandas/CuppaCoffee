@@ -204,6 +204,7 @@ export class Cuppa extends Node3D {
     this.canMove = true;
     this.fillAtDeath = 1;
     this.tiltPivot.rotation.set(0, 0, 0);
+    this.rotation.set(0, 0, 0); // the death topple writes here; a retry must stand him up
     this.position.set(this.position.x, DECK_H, this.position.z);
     this.setMood('ok');
   }
@@ -230,7 +231,8 @@ export class Cuppa extends Node3D {
     let ax = 0, az = 0;
     if (this.canMove) {
       ax = (Input.isActionPressed('right') ? 1 : 0) - (Input.isActionPressed('left') ? 1 : 0);
-      az = (Input.isActionPressed('forward') ? 1 : 0) - (Input.isActionPressed('back') ? 1 : 0);
+      // W/↑ steps into the screen (away from the counter, toward the urn); S/↓ toward it
+      az = (Input.isActionPressed('back') ? 1 : 0) - (Input.isActionPressed('forward') ? 1 : 0);
       const len = Math.hypot(ax, az);
       if (len > 1) { ax /= len; az /= len; }
     }

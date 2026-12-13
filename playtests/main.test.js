@@ -82,3 +82,28 @@ test('the sound panel mutes and unmutes through the master gain', async (t) => {
   t.expect(s.muted).toBe(false);
   t.expect(t.tree.host.audio.volume).toBeGreaterThan(0);
 });
+
+test('W steps away from the counter and S toward it', async (t) => {
+  t.click('#startbtn');
+  const hero = t.find('Cuppa');
+  const z0 = hero.position.z;
+  t.key('KeyW', 0.5); // timed presses, so the two never stack
+  await t.wait(0.6);
+  t.expect(hero.position.z < z0 - 0.5).toBe(true); // into the screen: away from the bar
+  t.key('KeyS', 0.7);
+  await t.wait(0.8);
+  t.expect(hero.position.z > z0 + 0.4).toBe(true); // back toward the counter
+});
+
+test('a retry stands Cuppa back up after he toppled', async (t) => {
+  t.click('#startbtn');
+  const m = t.find('Shift');
+  const hero = t.find('Cuppa');
+  hero.die('dry');
+  await t.wait(1.2); // the death topple finishes lying on his side
+  t.expect(Math.abs(hero.rotation.z) > 1).toBe(true);
+  m.state = 'dead';
+  m.reset();
+  await t.wait(0.3);
+  t.expect(Math.abs(hero.rotation.z) < 0.01).toBe(true);
+});

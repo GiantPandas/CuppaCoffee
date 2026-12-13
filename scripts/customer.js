@@ -7,6 +7,7 @@ const BODY_COLORS = ['#c26a4a', '#5a7d9a', '#7a9a5a', '#9a6a9a', '#c2a04a', '#6a
 const HEAD_COLORS = ['#f2d8b8', '#e8c090', '#d8a878', '#c89868', '#f0c8a0'];
 const HAT_COLORS = ['#8a4a3a', '#3a5a7a', '#5a7a4a', '#7a5a8a'];
 const HAIR_COLORS = ['#3a2a1e', '#5a4630', '#241a12', '#6a5a4a', '#8a6a4a'];
+const CUP_S = 1.3; // resting scale of the customer cup: bigger reads from the game camera
 
 export const DOOR = new THREE.Vector3(5.15, 0, 2.45);
 
@@ -98,32 +99,47 @@ export class Customer extends Node3D {
     this.props.add(this.bar);
 
     // the cup they wait for, on the counter to their side (visible from the camera),
-    // in the props frame: world rotation is always π, so local +z maps to world -z
+    // in the props frame: world rotation is always π, so local +z maps to world -z.
+    // Glass, not ceramic: the coffee column has to be visible through it, or the
+    // player cannot read how full the cup is.
     this.cup = new THREE.Group();
     this.cup.position.set(-0.55, 0.66 * this.invS, 0.67);
     this.cup.scale.setScalar(0.001);
     const ceramic = new THREE.MeshStandardMaterial({ color: '#faf4e8', roughness: 0.35 });
-    const cupBody = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.088, 0.15, 24), ceramic);
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: '#e6f2ef', transparent: true, opacity: 0.2, roughness: 0.08, metalness: 0,
+      side: THREE.DoubleSide, depthWrite: false,
+    });
+    const cupBody = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.088, 0.15, 24, 1, true), glassMat);
     cupBody.position.y = 0.075;
-    cupBody.castShadow = true;
     this.cup.add(cupBody);
+    const cupBase = new THREE.Mesh(new THREE.CylinderGeometry(0.089, 0.082, 0.016, 24), ceramic);
+    cupBase.position.y = 0.008;
+    this.cup.add(cupBase);
     const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.012, 8, 26), ceramic);
     cupRim.rotation.x = Math.PI / 2;
     cupRim.position.y = 0.15;
     this.cup.add(cupRim);
-    this.cupLiquid = new THREE.Mesh(new THREE.CylinderGeometry(0.093, 0.082, 1, 20),
-      new THREE.MeshStandardMaterial({ color: '#5c3317', roughness: 0.25, emissive: '#2a1408', emissiveIntensity: 0.4 }));
+    this.cupLiquid = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.087, 1, 20),
+      new THREE.MeshStandardMaterial({ color: '#4a2810', roughness: 0.25, emissive: '#3a1f0c', emissiveIntensity: 1.0 }));
     this.cupLiquid.position.y = 0.012;
     this.cup.add(this.cupLiquid);
-    // the green line they asked for
+    // the coffee surface, so fill reads from above too
+    this.cupSurface = new THREE.Mesh(new THREE.CircleGeometry(0.0955, 20),
+      new THREE.MeshStandardMaterial({ color: '#8a5527', roughness: 0.2, emissive: '#3a1f0c', emissiveIntensity: 0.6 }));
+    this.cupSurface.rotation.x = -Math.PI / 2;
+    this.cupSurface.visible = false;
+    this.cup.add(this.cupSurface);
+    // the green line they asked for: brighter, and it pulses once the cup is serveable
     const ringY = 0.015 + (this.target / 100) * 0.13;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.104, 0.0068, 8, 28),
-      new THREE.MeshStandardMaterial({ color: '#7cfc9a', emissive: '#4ecf68', emissiveIntensity: 0.85, roughness: 0.4 }));
+    this.ringMat = new THREE.MeshStandardMaterial({ color: '#7cfc9a', emissive: '#4ecf68', emissiveIntensity: 0.85, roughness: 0.4 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.104, 0.009, 8, 28), this.ringMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = ringY;
     this.cup.add(ring);
+    this.cupReady = false;
     this.cupMouth = new THREE.Object3D();
-    this.cupMouth.position.set(0, 0.17, 0);
+    this.cupMouth.position.set(0, 0.14, 0);
     this.cup.add(this.cupMouth);
     this.props.add(this.cup);
     this.setCupFill(0);
@@ -140,11 +156,15 @@ export class Customer extends Node3D {
     this._v = new THREE.Vector3();
   }
 
-  setCupFill(f) {
+  setCupFill(f, ready = false) {
     this.fill = f;
+    this.cupReady = ready;
     const h = Math.max(0.0005, Math.min(f, 102) / 100 * 0.13);
     this.cupLiquid.scale.y = h;
     this.cupLiquid.position.y = 0.012 + h / 2;
+    this.cupSurface.visible = h > 0.004;
+    this.cupSurface.position.y = 0.012 + h;
+    this.ringMat.emissiveIntensity = ready ? 1.5 : 0.85;
     // a nervous wobble as the cup nears the rim
     this.cup.rotation.z = f > 96 ? Math.sin(this.time * 42) * 0.05 : 0;
   }
@@ -241,11 +261,15 @@ export class Customer extends Node3D {
       this.cupPop = Math.min(1, this.cupPop + dt * 3.4);
       const t = this.cupPop;
       const smooth = t * t * (3 - 2 * t);
-      this.cup.scale.setScalar(Math.max(0.001, smooth * (1 + Math.sin(t * Math.PI) * 0.18)));
+      this.cup.scale.setScalar(Math.max(0.001, smooth * (1 + Math.sin(t * Math.PI) * 0.18) * CUP_S));
     }
     if (this.cupGone >= 0 && this.cupGone < 1) {
       this.cupGone = Math.min(1, this.cupGone + dt * 2.6);
-      this.cup.scale.setScalar(Math.max(0.001, 1 - this.cupGone));
+      this.cup.scale.setScalar(Math.max(0.001, CUP_S * (1 - this.cupGone)));
+    }
+    // the target ring breathes while the cup sits in the serve window
+    if (this.state === 'waiting' && this.cupReady) {
+      this.ringMat.emissiveIntensity = 1.2 + Math.sin(this.time * 8) * 0.5;
     }
   }
 

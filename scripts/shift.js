@@ -473,7 +473,7 @@ export class ShiftManager extends Node3D {
           return;
         }
         target.fill += amount;
-        target.setCupFill(target.fill);
+        target.setCupFill(target.fill, target.fill >= target.target - this.serveTol);
         hero.pouring = 1;
         this.pourTargetRef = target;
         this.wasPouring = true;
@@ -500,7 +500,9 @@ export class ShiftManager extends Node3D {
         }
 
         const ready = target.fill >= target.target - this.serveTol;
-        this.ui.set('#hint', target.fill > 90 ? 'STOP! nearly overflowing!' : ready ? 'good — let go to serve!' : `hold SPACE — fill to the green line (${target.target})`);
+        this.ui.set('#hint', target.fill > 90 ? 'STOP! nearly overflowing!'
+          : ready ? 'good — let go to serve!'
+          : `hold SPACE — ${Math.round(target.fill)} / ${target.target} · let go in the green`);
       } else {
         if (this.wasPouring) this.tryServe(this.pourTargetRef);
         this.wasPouring = false;
