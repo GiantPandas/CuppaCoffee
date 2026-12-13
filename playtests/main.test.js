@@ -110,6 +110,24 @@ test('a retry stands Cuppa back up after he toppled', async (t) => {
   t.expect(Math.abs(hero.rotation.z) < 0.01).toBe(true);
 });
 
+test('the pour stream is particles that switch on and off with the pour', async (t) => {
+  t.click('#startbtn');
+  const m = t.find('Shift');
+  t.expect(m.pourStream.rate).toBe(0); // idle: no droplets before anyone pours
+  await t.until(() => m.getFirstWaiting(), { within: 8 });
+  const c = m.getFirstWaiting();
+  const hero = t.find('Cuppa');
+  hero.position.x = c.getCupX();
+  hero.position.z = -0.9;
+  t.hold('pour');
+  await t.wait(0.4);
+  t.expect(m.pourStream.rate).toBeGreaterThan(0); // droplets in flight
+  await t.shot();
+  t.release('pour');
+  await t.wait(0.2);
+  t.expect(m.pourStream.rate).toBe(0); // and they stop the moment he lets go
+});
+
 test('holding sprint covers more ground than walking', async (t) => {
   t.click('#startbtn');
   const hero = t.find('Cuppa');

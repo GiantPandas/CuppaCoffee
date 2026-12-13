@@ -9,7 +9,7 @@ import { Trophy } from './trophy.js';
 import { DOOR } from './customer.js';
 
 const SLOTS = [-1.8, 0, 1.8];
-const UP = new THREE.Vector3(0, 1, 0);
+const STREAM_LIFE = 0.42; // seconds a droplet lives: aimStream tunes speed to length / this
 
 export class ShiftManager extends Node3D {
   // tunables (class fields: the studio inspector can edit them live)
@@ -58,15 +58,19 @@ export class ShiftManager extends Node3D {
     this.timeLeft = this.shiftLength;
     this.spawnT = this.spawnFirst;
 
-    // the shared stream mesh (pour or brew), re-aimed every tick
-    const geo = new THREE.CylinderGeometry(0.021, 0.03, 1, 10);
-    this.streamMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-      color: '#6a3d1e', roughness: 0.25, emissive: '#3a1f0c', emissiveIntensity: 0.55,
-    }));
-    this.streamMesh.visible = false;
-    this.add(this.streamMesh);
-    this._mid = new THREE.Vector3();
+    // the pour streams are particles now (note #8): droplets aimed along the segment
+    // every tick, physics in SteamSystem's pool; rate stays 0 while idle
+    this._pourPos = new THREE.Vector3();
+    this._brewPos = new THREE.Vector3();
     this._dir = new THREE.Vector3();
+    const drop = {
+      life: STREAM_LIFE, gravity: 0, size: 0.055, grow: -0.5, opacity: 0.9,
+      spread: 0.06, vyJitter: 0, jitter: 0.03, color: '#7a4a26',
+    };
+    this.pourOpts = { ...drop };
+    this.brewOpts = { ...drop, color: '#8a5527' };
+    this.pourStream = this.steam.addEmitter({ getPos: () => this._pourPos, rate: 0, opts: this.pourOpts });
+    this.brewStream = this.steam.addEmitter({ getPos: () => this._brewPos, rate: 0, opts: this.brewOpts });
 
     // ambient steam: the urn's vent and the scenic machine's wand
     this.urnSteam = this.steam.addEmitter({
@@ -126,17 +130,18 @@ export class ShiftManager extends Node3D {
     this.hero.setFill(this.hp / this.hpMax);
   }
 
-  setStream(a, b) {
-    const m = this.streamMesh;
-    this._mid.addVectors(a, b).multiplyScalar(0.5);
+  // Point an emitter's origin at `a` and its droplets' velocity along a→b: speed is
+  // length / lifetime, so particles land on the mouth just as their life runs out.
+  aimStream(opts, pos, a, b) {
+    pos.copy(a);
     this._dir.subVectors(b, a);
     const len = this._dir.length();
-    if (len < 0.002) { m.visible = false; return; }
+    if (len < 0.001) return;
     this._dir.divideScalar(len);
-    m.position.copy(this._mid);
-    m.quaternion.setFromUnitVectors(UP, this._dir);
-    m.scale.set(1, len, 1);
-    m.visible = true;
+    const speed = len / STREAM_LIFE;
+    opts.vx = this._dir.x * speed;
+    opts.vy = this._dir.y * speed;
+    opts.vz = this._dir.z * speed;
   }
 
   fmtTime(t) {
@@ -171,7 +176,8 @@ export class ShiftManager extends Node3D {
     if (this.state !== 'dead' && this.state !== 'won') return;
     for (const c of this.tree.getNodesInGroup('customer')) c.queueFree();
     if (this.trophy) { this.trophy.queueFree(); this.trophy = null; }
-    this.streamMesh.visible = false;
+    this.pourStream.rate = 0;
+    this.brewStream.rate = 0;
     this.brew = null;
     this.room.setBrew(0, false);
     this.urnSteam.rate = 1.6;
@@ -202,7 +208,8 @@ export class ShiftManager extends Node3D {
   die(cause, msgOverride) {
     if (this.state !== 'play') return;
     this.state = 'dead';
-    this.streamMesh.visible = false;
+    this.pourStream.rate = 0;
+    this.brewStream.rate = 0;
     this.hero.pouring = 0;
     this.hero.brewLean = 0;
     this.hero.canMove = false;
@@ -250,7 +257,8 @@ export class ShiftManager extends Node3D {
     if (this.state !== 'play') return;
     this.state = 'won';
     this.timeLeft = 0;
-    this.streamMesh.visible = false;
+    this.pourStream.rate = 0;
+    this.brewStream.rate = 0;
     this.hero.pouring = 0;
     this.hero.brewLean = 0;
     this.hero.canMove = false;
@@ -401,7 +409,8 @@ export class ShiftManager extends Node3D {
       hero.canMove = false;
       this.room.setBrew(t01, true);
       this.urnSteam.rate = 4 + t01 * 16;
-      this.setStream(this.room.spoutTip, hero.getMouthWorld());
+      this.brewStream.rate = 95;
+      this.aimStream(this.brewOpts, this._brewPos, this.room.spoutTip, hero.getMouthWorld());
 
       this.bubAcc += dt;
       if (this.bubAcc > 0.3) {
@@ -477,7 +486,8 @@ export class ShiftManager extends Node3D {
         hero.pouring = 1;
         this.pourTargetRef = target;
         this.wasPouring = true;
-        this.setStream(hero.getSpoutWorld(), target.getCupMouthWorld());
+        this.pourStream.rate = 85;
+        this.aimStream(this.pourOpts, this._pourPos, hero.getSpoutWorld(), target.getCupMouthWorld());
 
         this.splashAcc += dt;
         if (this.splashAcc > 0.12) {
@@ -507,7 +517,7 @@ export class ShiftManager extends Node3D {
         if (this.wasPouring) this.tryServe(this.pourTargetRef);
         this.wasPouring = false;
         hero.pouring = 0;
-        this.streamMesh.visible = false;
+        this.pourStream.rate = 0;
 
         // contextual hints
         let hint;
@@ -536,7 +546,7 @@ export class ShiftManager extends Node3D {
 
   endBrew() {
     this.brew = null;
-    this.streamMesh.visible = false;
+    this.brewStream.rate = 0;
     this.room.setBrew(0, false);
     this.urnSteam.rate = 1.6;
     this.hero.brewLean = 0;
