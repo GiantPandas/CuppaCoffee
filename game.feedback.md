@@ -52,14 +52,36 @@ Need to be able to fill more foffee from our cup. currently we can do about 1.25
 
 > reply: Tank doubled: hpMax 100 to 200, start 92 to 180, so ~2.5 cups of headroom before the first brew (was ~1.25). One good green catch still roughly fills the tank (trickle + bonus scaled to match), and the brew/dry hints and worried mood now scale with tank size instead of fixed numbers.
 
-## #7 · open · "game" · 2026-12-13 01:09
+## #7 · done · "game" · 2026-12-13 01:09
 
 At 313.28 s (tick 18797). Screenshot: .draum/feedback/note-7.png Recording: .draum/feedback/note-7.json
 
 add a sprint, and pour 30% faster
 
-## #8 · open · "Cafe/Steam" · 2026-12-13 01:58
+> reply: Sprint shipped (Shift / right trigger, 1.65x); pour rate left as-is per your call — closed as done.
 
-At 23.77 s (tick 1426), point (-2, 1.74, -0.37). Screenshot: .draum/feedback/note-8.png Recording: .draum/feedback/note-8.json
+## #8 · done · "Cafe/Steam" · 2026-12-13 01:58
+
+At 1225.35 s (tick 73521), point (0.04, 1.18, 0.19). Screenshot: .draum/feedback/note-9.png Recording: .draum/feedback/note-9.json
 
 can we try particles for the pouring liquid for the urn and into customers cups instead of this?
+
+
+## #9 · undefined · "Cafe" · 2026-12-13 02:42
+
+
+Ears of trophy are rotating at a different rate. Actually, it looks like the ears are anchord in fram, and the trophy and it's base are rotating along with the camera. this is weird.
+
+> reply: Pour and brew streams are particles now: each droplet is aimed along the spout-to-mouth segment every tick (speed = length / lifetime), so the stream lands exactly in the cup; splash bursts and wobble stay. Rate switches on/off with the pour. Tunables live on ShiftManager: STREAM_LIFE, rate 85/95, size, spread.
+
+## #9 · open · "Cafe" · 2026-12-13 02:45
+
+At 128.63 s (tick 7718), point (0.01, 1, -0.02). Screenshot: .draum/feedback/note-9.png Recording: .draum/feedback/note-9.json
+
+Ears of trophy are rotating at a different rate. Actually, it looks like the ears are anchord in fram, and the trophy and it's base are rotating along with the camera. this is weird.
+
+## #10 · open · "Cafe" · 2026-12-13 02:46
+
+At 144.68 s (tick 8681), point (-0.04, 0.98, -0.03). Screenshot: .draum/feedback/note-10.png Recording: .draum/feedback/note-10.json
+
+see weird rotation.

@@ -69,7 +69,10 @@ export class Trophy extends Node3D {
 
   process(dt) {
     this.time += dt;
-    this.rotation.y += dt * 0.55;
+    // No self-spin here: the ceremony camera orbits the trophy (0.42 rad/s), and a
+    // second rotation on the object at a similar rate put two motions in frame that
+    // disagreed — parts looked anchored while others carried the camera (notes #9/#10).
+    // One motion source: the orbit. The plate faces the orbit's starting side anyway.
     // gold sparkles drifting off the rim
     this.sparkAcc += dt;
     const steam = this.tree.find('Steam');
