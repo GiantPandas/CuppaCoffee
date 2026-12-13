@@ -1,0 +1,142 @@
+<!-- Cuppa HUD: health-as-coffee, shift timer, cups poured, brew gauge, overlays. -->
+<style>
+  * { box-sizing: border-box; }
+  .abs { position: absolute; }
+  .panel {
+    background: rgba(22, 14, 9, 0.78);
+    border: 1px solid rgba(240, 222, 195, 0.22);
+    border-radius: 14px;
+    color: #f0e2c6;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  }
+  .label { font: 700 11px system-ui, sans-serif; letter-spacing: 2.5px; color: #c9b28d; text-transform: uppercase; }
+
+  /* vignette + damage flash */
+  #vignette { inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 76%, rgba(10,5,2,0.14) 100%); }
+  #flash { inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 50%, rgba(255,60,30,0.5), rgba(120,10,0,0.75)); }
+
+  /* top-left: Cuppa's coffee level (his health) */
+  #healthPanel { left: 22px; top: 18px; padding: 10px 14px 12px; width: 264px; }
+  #healthRow { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  #mugIcon { font-size: 20px; line-height: 1; filter: drop-shadow(0 2px 2px #0006); }
+  #healthbar { flex: 1; height: 16px; border-radius: 8px; background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(240,222,195,0.25); overflow: hidden; }
+  #healthFill { height: 100%; width: 92%; border-radius: 8px 6px 6px 8px;
+    background: linear-gradient(180deg, #9a6437, #5d3619); transition: none; }
+
+  /* top-centre: shift timer */
+  #timerPanel { left: 50%; top: 16px; transform: translateX(-50%); padding: 8px 20px 10px; text-align: center; }
+  #timer { font: 700 30px ui-monospace, 'Cascadia Mono', Menlo, monospace; color: #f5e8cf; letter-spacing: 2px; }
+
+  /* top-right: cups poured */
+  #cupsPanel { right: 22px; top: 18px; padding: 10px 16px 12px; text-align: right; }
+  #cups { font: 700 26px ui-monospace, Menlo, monospace; color: #f5e8cf; }
+
+  /* bottom-centre: contextual hint */
+  #hint { left: 50%; bottom: 22px; transform: translateX(-50%); padding: 9px 18px;
+    font: 600 15px system-ui, sans-serif; color: #ead9bb; white-space: nowrap; }
+
+  /* brew gauge (above the hint) */
+  #brewwrap { left: 50%; bottom: 62px; transform: translateX(-50%); width: 420px; padding: 10px 14px 12px; }
+  #brewLabel { display: flex; justify-content: space-between; margin-bottom: 7px; }
+  #brewbar { position: relative; height: 16px; border-radius: 8px; background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(240,222,195,0.25); overflow: hidden; }
+  #brewZone { position: absolute; left: 70%; width: 26%; top: 0; bottom: 0;
+    background: rgba(120, 225, 130, 0.35); border-left: 1px solid rgba(140,240,150,0.7);
+    border-right: 1px solid rgba(140,240,150,0.7); }
+  #brewFill { position: relative; height: 100%; width: 0%;
+    background: linear-gradient(90deg, #c98a3e, #e2b258 60%, #ff7a45); }
+
+  /* overlays */
+  .overlay { inset: 0; display: grid; place-items: center; }
+  .card { padding: 26px 34px 24px; text-align: center; max-width: 620px; }
+  .card h1 { margin: 0 0 4px; font: italic 700 54px Georgia, 'Times New Roman', serif; color: #f6e9cd;
+    text-shadow: 0 3px 0 #3a2413, 0 8px 22px rgba(0,0,0,0.5); letter-spacing: 1px; }
+  .card h2 { margin: 0 0 10px; font: 700 13px system-ui, sans-serif; letter-spacing: 3px;
+    text-transform: uppercase; color: #c9a86e; }
+  .card p { margin: 8px 0; font: 400 15.5px/1.55 system-ui, sans-serif; color: #e6d6b8; }
+  .card .keys { display: inline-block; margin-top: 6px; padding: 10px 16px; border-radius: 10px;
+    background: rgba(0,0,0,0.3); font: 600 13.5px system-ui, sans-serif; color: #d8c6a4; text-align: left; }
+  .card .keys b { display: inline-block; min-width: 86px; color: #f4e6c8; }
+  button.cafe {
+    margin-top: 16px; padding: 11px 26px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(240,222,195,0.35); background: linear-gradient(180deg, #7c4a26, #5a3218);
+    color: #f7ead2; font: 700 16px system-ui, sans-serif; letter-spacing: 1px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4); }
+  button.cafe:hover { background: linear-gradient(180deg, #8d5730, #6b3c1d); }
+  #title { background: rgba(12, 7, 4, 0.38); }
+  #dead { background: rgba(18, 6, 2, 0.5); }
+  #deadMsg { font: 600 17px system-ui, sans-serif; color: #f2c9b0; }
+  #dead h1 { color: #f0b9a2; text-shadow: 0 3px 0 #43180c, 0 8px 22px rgba(0,0,0,0.5); }
+  #win h1 { color: #ffe6a8; text-shadow: 0 3px 0 #5a3d10, 0 8px 26px rgba(0,0,0,0.55); }
+  #winStats { font: 600 15px system-ui, sans-serif; color: #e9d9b6; }
+  .small { font: 500 12.5px system-ui, sans-serif; color: #a89272; margin-top: 10px; }
+</style>
+
+<div id="vignette" class="abs"></div>
+<div id="flash" class="abs"></div>
+
+<div id="healthPanel" class="abs panel" style="display: none">
+  <div class="label">Cuppa — coffee left</div>
+  <div id="healthRow"><span id="mugIcon">☕</span><div id="healthbar"><div id="healthFill"></div></div></div>
+</div>
+
+<div id="timerPanel" class="abs panel" style="display: none">
+  <div class="label">Shift ends in</div>
+  <div id="timer">2:00</div>
+</div>
+
+<div id="cupsPanel" class="abs panel" style="display: none">
+  <div class="label">Cups poured</div>
+  <div id="cups">0</div>
+</div>
+
+<div id="brewwrap" class="abs panel" style="display: none">
+  <div id="brewLabel"><span class="label">Brew pressure</span><span class="label" style="color:#9fdc9f">catch it green</span></div>
+  <div id="brewbar"><div id="brewZone"></div><div id="brewFill"></div></div>
+</div>
+
+<div id="hint" class="abs panel" style="display: none">…</div>
+
+<div id="title" class="abs overlay">
+  <div class="card panel">
+    <h2>a very small coffee&rsquo;s very big shift</h2>
+    <h1>CUPPA</h1>
+    <p>You are a mug of living coffee behind the café counter. The coffee inside you is your
+       health — and it is also every cup you serve. Pour too much of yourself into a customer,
+       run dry, or let a brew boil over at the brass urn&hellip; and your shift ends badly.</p>
+    <p>Keep everyone&rsquo;s cup filled to the green line until the shift bell. Survive, and
+       they engrave your trophy with the number of cups you poured.</p>
+    <div class="keys">
+      <b>A / D</b> or ← → &nbsp;move along the bar<br>
+      <b>W / S</b> or ↑ ↓ &nbsp;step toward / away from the counter<br>
+      <b>SPACE</b> hold to pour into a cup &nbsp;·&nbsp; press to brew at the urn, then press again in the green<br>
+      <b>R</b> restart after a shift ends<br>
+      <b>🎮</b> stick / d-pad move &nbsp;·&nbsp; A pour &amp; brew &nbsp;·&nbsp; Start clock in, retry
+    </div><br>
+    <button id="startbtn" class="cafe interactive">Clock in ☕</button>
+    <div class="small">or press Enter</div>
+  </div>
+</div>
+
+<div id="dead" class="abs overlay" style="display: none">
+  <div class="card panel">
+    <h2>the shift ends&hellip; badly</h2>
+    <h1>SPILLED</h1>
+    <p id="deadMsg">…</p>
+    <p id="deadStats" class="small"></p>
+    <button id="retry" class="cafe interactive">Try the shift again</button>
+    <div class="small">or press R or Start</div>
+  </div>
+</div>
+
+<div id="win" class="abs overlay" style="display: none; align-items: end; padding-bottom: 34px">
+  <div class="card panel">
+    <h2>the bell rings — you are still coffee</h2>
+    <h1>SHIFT SURVIVED</h1>
+    <p id="winStats">…</p>
+    <button id="again" class="cafe interactive">Work another shift ☕</button>
+    <div class="small">or press R or Start</div>
+  </div>
+</div>
