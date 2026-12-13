@@ -48,6 +48,11 @@
   #brewFill { position: relative; height: 100%; width: 0%;
     background: linear-gradient(90deg, #c98a3e, #e2b258 60%, #ff7a45); }
 
+  /* bottom-right: master volume + mute */
+  #soundPanel { right: 22px; bottom: 18px; padding: 7px 12px; display: flex; align-items: center; gap: 9px; }
+  #muteBtn { background: none; border: none; cursor: pointer; font-size: 17px; line-height: 1; padding: 0 2px; color: #f0e2c6; }
+  #volSlider { width: 110px; accent-color: #c98a3e; cursor: pointer; }
+
   /* overlays */
   .overlay { inset: 0; display: grid; place-items: center; }
   .card { padding: 26px 34px 24px; text-align: center; max-width: 620px; }
@@ -98,6 +103,11 @@
 </div>
 
 <div id="hint" class="abs panel" style="display: none">…</div>
+
+<div id="soundPanel" class="abs panel">
+  <button id="muteBtn" class="interactive" title="mute / unmute">🔊</button>
+  <input id="volSlider" class="interactive" type="range" min="0" max="100" value="85" title="volume">
+</div>
 
 <div id="title" class="abs overlay">
   <div class="card panel">
