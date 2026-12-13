@@ -13,14 +13,27 @@ export class Music extends Node3D {
     this.index = 0;
     this.gen = 0;      // generation guard: a stale onended must not chain a new track
     this.src = null;
+    this.gain = null;
+    this.addToGroup('music');
   }
 
-  // starts the next track; false while audio is locked or buffers are still decoding
+  // The engine applies its master scalar once, when a sound starts, so a looping
+  // track would freeze its level and ignore the sound panel. Route music through our
+  // own gain node instead: SoundControl pushes every panel change to applyLevel().
   playNext() {
-    const src = this.tree.host.audio.play(this.tracks[this.index % this.tracks.length], { volume: this.volume });
+    const src = this.tree.host.audio.play(this.tracks[this.index % this.tracks.length], { volume: 1 });
     if (!src) return false; // audio locked or buffers still decoding: process() retries
     this.src = src;
     this.index++;
+    const audio = this.tree.host.audio;
+    const ctx = audio.listener && audio.listener.context;
+    if (ctx) {
+      src.disconnect(); // drop the engine's frozen-gain chain; we own the level now
+      this.gain = ctx.createGain();
+      this.gain.connect(ctx.destination);
+      src.connect(this.gain);
+    }
+    this.applyLevel();
     const gen = ++this.gen;
     src.onended = () => {
       // onended also fires on stop(): only chain while this generation is still alive
@@ -35,10 +48,17 @@ export class Music extends Node3D {
     if (!this.src && !this.exitT) this.playNext();
   }
 
+  // bed level × live master: the panel's slider and mute move music mid-track
+  applyLevel() {
+    if (this.gain) this.gain.gain.value = this.volume * this.tree.host.audio.volume;
+  }
+
   exitTree() {
     this.exitT = true; // orphan any pending chain so a scene reload does not double-play
     this.gen++;
     if (this.src) { try { this.src.stop(); } catch { /* already stopped */ } }
     this.src = null;
+    if (this.gain) { try { this.gain.disconnect(); } catch { /* gone already */ } }
+    this.gain = null;
   }
 }

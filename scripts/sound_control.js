@@ -1,6 +1,7 @@
 // The sound panel: a master-volume slider and a mute button. Both drive the
-// engine's own master gain (tree.audio.volume, 0..1), which scales every
-// playSound and AudioStreamPlayer3D. The setting persists in localStorage.
+// engine's master scalar (tree.host.audio.volume, 0..1), which scales every new
+// playSound / AudioStreamPlayer3D; sounds already looping (the café radio) are
+// rescaled live through their group. The setting persists in localStorage.
 import { Node3D } from 'draum';
 
 export class SoundControl extends Node3D {
@@ -34,6 +35,9 @@ export class SoundControl extends Node3D {
 
   apply() {
     this.tree.host.audio.volume = this.muted ? 0 : this.volume;
+    // the engine only samples its master when a sound starts, so anything already
+    // looping (the café radio) gets told to rescale itself right now
+    for (const m of this.tree.getNodesInGroup('music')) m.applyLevel();
     const btn = document.getElementById('muteBtn');
     const slider = document.getElementById('volSlider');
     if (btn) btn.textContent = this.muted || this.volume === 0 ? '🔇' : '🔊';

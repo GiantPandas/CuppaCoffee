@@ -81,6 +81,8 @@ test('the sound panel mutes and unmutes through the master gain', async (t) => {
   await t.wait(0.1);
   t.expect(s.muted).toBe(false);
   t.expect(t.tree.host.audio.volume).toBeGreaterThan(0);
+  // the panel reaches the radio through this group, so mute rescales music live
+  t.expect(t.tree.getNodesInGroup('music').length).toBe(1);
 });
 
 test('W steps away from the counter and S toward it', async (t) => {
