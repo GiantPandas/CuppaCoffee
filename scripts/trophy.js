@@ -35,9 +35,10 @@ export class Trophy extends Node3D {
       new THREE.Vector2(0.185, 0.48), new THREE.Vector2(0.172, 0.5),
     ];
     add(new THREE.LatheGeometry(pts, 36), gold, 0, 0.36, 0);
-    // handles: half-rings bulging outward, ends meeting the bowl
+    // handles: half-rings bulging outward at the bowl's widest upper wall, ends
+    // meeting it (raised from 0.62 where they floated clear of the profile — note)
     for (const s of [-1, 1]) {
-      const h = add(new THREE.TorusGeometry(0.075, 0.017, 10, 22, Math.PI), gold, s * 0.19, 0.62, 0);
+      const h = add(new THREE.TorusGeometry(0.075, 0.017, 10, 22, Math.PI), gold, s * 0.185, 0.74, 0);
       h.rotation.z = s > 0 ? -Math.PI / 2 : Math.PI / 2;
     }
     // the coffee it still holds

@@ -74,14 +74,18 @@ Ears of trophy are rotating at a different rate. Actually, it looks like the ear
 
 > reply: Pour and brew streams are particles now: each droplet is aimed along the spout-to-mouth segment every tick (speed = length / lifetime), so the stream lands exactly in the cup; splash bursts and wobble stay. Rate switches on/off with the pour. Tunables live on ShiftManager: STREAM_LIFE, rate 85/95, size, spread.
 
-## #9 · open · "Cafe" · 2026-12-13 02:45
+## #9 · done · "Cafe" · 2026-12-13 02:45
 
 At 128.63 s (tick 7718), point (0.01, 1, -0.02). Screenshot: .draum/feedback/note-9.png Recording: .draum/feedback/note-9.json
 
 Ears of trophy are rotating at a different rate. Actually, it looks like the ears are anchord in fram, and the trophy and it's base are rotating along with the camera. this is weird.
 
-## #10 · open · "Cafe" · 2026-12-13 02:46
+> reply: Removed the trophy's self-spin. It rotated at 0.55 rad/s while the ceremony camera orbited at 0.42 rad/s — two similar rotations beating against each other made parts look anchored while others seemed to carry the camera. Now one motion source: the camera orbits a still trophy; the engraved plate faces the orbit's starting side.
+
+## #10 · done · "Cafe" · 2026-12-13 02:46
 
 At 144.68 s (tick 8681), point (-0.04, 0.98, -0.03). Screenshot: .draum/feedback/note-10.png Recording: .draum/feedback/note-10.json
 
 see weird rotation.
+
+> reply: Same root cause as #9: the double rotation (trophy spin + camera orbit). Fixed by the same change — the trophy stands still and the camera circles it, so handles, base and plate always agree.
