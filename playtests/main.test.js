@@ -1,0 +1,70 @@
+// Playtests for the shift rules: starting, serving, overflow death, brewing, winning.
+import { test } from 'draum/test';
+
+test('the shift starts and a customer walks in', async (t) => {
+  t.click('#startbtn');
+  await t.wait(0.2);
+  const m = t.find('Shift');
+  t.expect(m.state).toBe('play');
+  await t.until(() => t.find('Shift').customersSpawned >= 1, { within: 4 });
+});
+
+test('cuppa pours a cup to the green line and serves it', async (t) => {
+  t.click('#startbtn');
+  const m = t.find('Shift');
+  const hero = t.find('Cuppa');
+  await t.until(() => m.getFirstWaiting(), { within: 8 });
+  const c = m.getFirstWaiting();
+  hero.position.x = c.getCupX();
+  hero.position.z = -0.9;
+  // hold pour past the serve threshold, then let go; serving happens on release
+  const dur = (c.target + 4) / m.pourRate;
+  t.key('Space', dur);
+  await t.wait(dur * 0.6);
+  await t.shot();
+  await t.wait(dur * 0.4 + 0.6);
+  t.expect(m.cups).toBe(1);
+  t.expect(t.tree.ui.$('#cups').textContent).toBe('1');
+});
+
+test('overpouring a cup ends the shift', async (t) => {
+  t.click('#startbtn');
+  const m = t.find('Shift');
+  const hero = t.find('Cuppa');
+  await t.until(() => m.getFirstWaiting(), { within: 8 });
+  const c = m.getFirstWaiting();
+  hero.position.x = c.getCupX();
+  hero.position.z = -0.9;
+  m.hp = 100; // full, so the cup overflows before he runs dry
+  t.key('Space', 7); // 20/s for 7 s is far past the rim
+  await t.until(() => m.state === 'dead', { within: 8 });
+  t.expect(t.tree.ui.$('#deadMsg').textContent.length).toBeGreaterThan(10);
+});
+
+test('a green catch at the urn refills cuppa', async (t) => {
+  t.click('#startbtn');
+  const m = t.find('Shift');
+  const hero = t.find('Cuppa');
+  hero.position.x = -3.05;
+  hero.position.z = -2.85;
+  m.hp = 40;
+  hero.setFill(0.4);
+  t.press('pour');   // start the brew
+  await t.wait(2.5); // inside the green window (2.24 s – 3.07 s)
+  await t.shot();
+  t.press('pour');   // catch it
+  await t.wait(0.2);
+  t.expect(m.brew).toBe(null);
+  t.expect(m.hp).toBeGreaterThan(95);
+});
+
+test('surviving the shift raises the engraved trophy', async (t) => {
+  t.click('#startbtn');
+  const m = t.find('Shift');
+  m.timeLeft = 1.0;
+  await t.until(() => m.state === 'won', { within: 3 });
+  await t.wait(1.4);
+  await t.shot();
+  t.expect(m.trophy).not.toBe(null);
+  t.expect(m.trophy.cups).toBe(m.cups);
+});

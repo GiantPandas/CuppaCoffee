@@ -1,0 +1,5 @@
+# draum CLI output: traces, recordings, screenshots, scratch builds
+.draum/
+
+# build output — the playable bundle is published from the gh-pages branch
+dist/
