@@ -1,0 +1,1 @@
+import{t as e}from"./rolldown-runtime-P3Pd_6ND.js";import{s as t}from"./draum-main-CQuOpdi5.js";import"./draum-CT5tRsvC.js";import{t as n}from"./customer-gTUjyYN3.js";var r=e({default:()=>i}),i=t(n,{name:`Customer`});export{r as n,i as t};
