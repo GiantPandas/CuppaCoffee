@@ -6,6 +6,7 @@ import { SteamSystem } from '../scripts/steam.js';
 import { Cuppa } from '../scripts/cuppa.js';
 import { CameraRig } from '../scripts/camera_rig.js';
 import { ShiftManager } from '../scripts/shift.js';
+import { SoundControl } from '../scripts/sound_control.js';
 
 export default node(Node3D, { name: 'Cafe' }, [
   node(WorldEnvironment, {
@@ -48,4 +49,5 @@ export default node(Node3D, { name: 'Cafe' }, [
   node(Cuppa, { name: 'Cuppa', position: [0.4, 0.26, -1.2] }),
   node(CameraRig, { name: 'Camera', position: [1.2, 2.6, 5.0], fov: 48 }),
   node(ShiftManager, { name: 'Shift' }),
+  node(SoundControl, { name: 'Sound' }),
 ]);

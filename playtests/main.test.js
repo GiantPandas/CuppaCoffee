@@ -68,3 +68,17 @@ test('surviving the shift raises the engraved trophy', async (t) => {
   t.expect(m.trophy).not.toBe(null);
   t.expect(m.trophy.cups).toBe(m.cups);
 });
+
+test('the sound panel mutes and unmutes through the master gain', async (t) => {
+  const s = t.find('Sound');
+  t.expect(s.muted).toBe(false);
+  t.expect(t.tree.host.audio.volume).toBeGreaterThan(0);
+  t.click('#muteBtn');
+  await t.wait(0.1);
+  t.expect(s.muted).toBe(true);
+  t.expect(t.tree.host.audio.volume).toBe(0);
+  t.click('#muteBtn');
+  await t.wait(0.1);
+  t.expect(s.muted).toBe(false);
+  t.expect(t.tree.host.audio.volume).toBeGreaterThan(0);
+});

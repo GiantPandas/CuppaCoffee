@@ -81,7 +81,9 @@ export class ShiftManager extends Node3D {
     // overlay buttons
     const bind = (id, fn) => {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('click', fn);
+      // onclick, not addEventListener: ui.html elements persist across scene
+      // reloads, and a second ready() must replace the handler, not stack one
+      if (el) el.onclick = fn;
     };
     bind('startbtn', () => this.startShift());
     bind('retry', () => this.reset());
