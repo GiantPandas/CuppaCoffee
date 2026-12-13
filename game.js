@@ -17,6 +17,7 @@ export const input = {
   forward: ['KeyW', 'ArrowUp', 'pad:ly-', 'pad:up'],
   back: ['KeyS', 'ArrowDown', 'pad:ly+', 'pad:down'],
   pour: ['Space', 'mouse:left', 'pad:a'],
+  sprint: ['ShiftLeft', 'ShiftRight', 'pad:rt'],
   confirm: ['Enter', 'KeyE', 'pad:start'],
   restart: ['KeyR', 'pad:start', 'pad:b'],
 };
@@ -37,4 +38,7 @@ export const sounds = {
   angry: [0.8, 0.06, 392, 0.008, 0.06, 0.17, 2, 1, , , -131, 0.07],
   sip: [0.5, 0.2, 524, 0.01, 0.03, 0.1, 0, 1.4],
   boom: [1.35, 0.2, 68, 0.003, 0.14, 0.45, 4, 1, , , -34, 0.09, , 0.55],
+  // background music from the music/ folder: a rotating playlist played by scripts/music.js
+  theme1: 'music/Cuppa Coffee.ogg',
+  theme2: 'music/Cuppa Coffee (1).ogg',
 };

@@ -17,6 +17,7 @@ You are Cuppa, a mug of living coffee working the morning shift:
 | Action                  | Keyboard / mouse      | Gamepad            |
 | ----------------------- | --------------------- | ------------------ |
 | Move along the bar      | `A` `D` `W` `S` / arrows | left stick / d-pad |
+| Sprint                  | hold `Shift`            | hold right trigger |
 | Pour (hold) · brew start & catch | `Space` / left mouse | `A`          |
 | Clock in · retry        | `Enter` / `E` / `R`   | `Start` / `B`      |
 

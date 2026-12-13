@@ -107,3 +107,28 @@ test('a retry stands Cuppa back up after he toppled', async (t) => {
   await t.wait(0.3);
   t.expect(Math.abs(hero.rotation.z) < 0.01).toBe(true);
 });
+
+test('holding sprint covers more ground than walking', async (t) => {
+  t.click('#startbtn');
+  const hero = t.find('Cuppa');
+  hero.position.x = -3.0; // x has room to walk and sprint without hitting the clamps
+  t.hold('right');
+  await t.wait(0.6);
+  const x1 = hero.position.x;
+  t.hold('sprint');
+  await t.wait(0.6);
+  const x2 = hero.position.x;
+  t.expect(x1 + 3.0 > 1).toBe(true);               // walked a good step
+  t.expect(x2 - x1 > (x1 + 3.0) * 1.4).toBe(true); // same time, much more ground sprinting
+});
+
+test('background music defaults to a quiet 15% bed', async (t) => {
+  const m = t.find('Music');
+  t.expect(m.volume).toBe(0.15);
+  t.expect(m.tracks.join(',')).toBe('theme1,theme2');
+  // headless has no audio context at all, so playback is silent by design: what this
+  // locks is the config and that the retry loop survives a missing context without errors
+  t.click('#startbtn');
+  await t.wait(0.6);
+  t.expect(m.src).toBe(null);
+});

@@ -11,6 +11,7 @@ const POUR_TILT = 0.62;       // radians of a proper pour lean
 
 export class Cuppa extends Node3D {
   speed = 2.7;
+  sprintMul = 1.65;    // hold sprint (Shift / right trigger) to cover ground faster
   minX = -4.1;
   maxX = 3.5;
   minZ = -2.95;
@@ -237,9 +238,10 @@ export class Cuppa extends Node3D {
       if (len > 1) { ax /= len; az /= len; }
     }
     if (ax || az) {
-      this.position.x = THREE.MathUtils.clamp(this.position.x + ax * this.speed * dt, this.minX, this.maxX);
-      this.position.z = THREE.MathUtils.clamp(this.position.z + az * this.speed * dt, this.minZ, this.maxZ);
-      this.movePhase += dt * 9.5;
+      const spd = this.speed * (Input.isActionPressed('sprint') ? this.sprintMul : 1);
+      this.position.x = THREE.MathUtils.clamp(this.position.x + ax * spd * dt, this.minX, this.maxX);
+      this.position.z = THREE.MathUtils.clamp(this.position.z + az * spd * dt, this.minZ, this.maxZ);
+      this.movePhase += dt * 9.5 * (spd > this.speed ? 1.3 : 1); // quicker bob while sprinting
       this.position.y = DECK_H + Math.abs(Math.sin(this.movePhase)) * 0.028;
     } else {
       this.position.y += (DECK_H - this.position.y) * (1 - Math.exp(-10 * dt));
