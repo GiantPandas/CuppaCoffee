@@ -35,7 +35,7 @@ test('overpouring a cup ends the shift', async (t) => {
   const c = m.getFirstWaiting();
   hero.position.x = c.getCupX();
   hero.position.z = -0.9;
-  m.hp = 100; // full, so the cup overflows before he runs dry
+  m.hp = m.hpMax; // full tank, so the cup overflows before he runs dry
   t.key('Space', 7); // 20/s for 7 s is far past the rim
   await t.until(() => m.state === 'dead', { within: 8 });
   t.expect(t.tree.ui.$('#deadMsg').textContent.length).toBeGreaterThan(10);
@@ -55,7 +55,7 @@ test('a green catch at the urn refills cuppa', async (t) => {
   t.press('pour');   // catch it
   await t.wait(0.2);
   t.expect(m.brew).toBe(null);
-  t.expect(m.hp).toBeGreaterThan(95);
+  t.expect(m.hp).toBeGreaterThan(m.hpMax * 0.9); // one good brew fills the tank
 });
 
 test('surviving the shift raises the engraved trophy', async (t) => {

@@ -84,15 +84,19 @@ export class CafeRoom extends Node3D {
     add(box(8.4, 0.28, 0.05), M.trimWood, -0.3, 0.14, -0.395);
 
     // ---------- main counter ----------
-    add(box(7.4, 0.07, 0.8), M.stone, 0, 0.625, 0.05, 0, 0, 0, true, true); // top, y=0.66
-    add(box(7.4, 0.56, 0.05), M.panel, 0, 0.34, 0.425);                       // front panel
+    add(box(7.4, 0.07, 0.8), M.stone, 0, 0.625, 0.05, 0, 0, 0, true, true); // top, y=0.66, face z=0.45
+    // front panel stands 1cm proud of the stone lip (face z=0.46) and is inset 2cm at
+    // each end (x ±3.68 vs the slab's ±3.7): every face plane in this corner is now
+    // distinct — the old flush panel/slab faces were the tabletop-edge shimmer, and
+    // their shared side plane was the fight at the left leg
+    add(box(7.36, 0.56, 0.05), M.panel, 0, 0.34, 0.435);                      // front panel, face z=0.46
     for (let i = 0; i < 15; i++) {                                            // vertical slats
-      add(box(0.1, 0.48, 0.02), M.trimWood, -3.36 + i * 0.48, 0.34, 0.46);
+      add(box(0.1, 0.48, 0.02), M.trimWood, -3.36 + i * 0.48, 0.34, 0.47);    // face z=0.48
     }
-    // end caps top out at y=0.62, inside the slab's thickness (0.59..0.66): two faces
-    // can never be coplanar at the counter edge — that overlap was the z-fight band
-    add(box(0.07, 0.62, 0.8), M.walnut, -3.685, 0.31, 0.05);
-    add(box(0.07, 0.62, 0.8), M.walnut, 3.685, 0.31, 0.05);
+    // end caps top out at y=0.62, inside the slab's thickness (0.59..0.66), and their
+    // front sits well behind every panel plane (face z=0.43)
+    add(box(0.07, 0.62, 0.76), M.walnut, -3.685, 0.31, 0.05);
+    add(box(0.07, 0.62, 0.76), M.walnut, 3.685, 0.31, 0.05);
 
     // ---------- back bar ----------
     add(box(9.6, 0.9, 0.7), M.bar, -0.2, 0.45, -3.7, 0, 0, 0, false, true);

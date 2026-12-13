@@ -14,12 +14,12 @@ const UP = new THREE.Vector3(0, 1, 0);
 export class ShiftManager extends Node3D {
   // tunables (class fields: the studio inspector can edit them live)
   shiftLength = 120;
-  startHp = 92;
-  hpMax = 100;
+  startHp = 180;       // 90% of the tank: room for ~2.5 cups before a brew (2x the old 92)
+  hpMax = 200;         // tank size, in coffee units (old: 100 — double the room for error)
   pourRate = 20;        // units per second poured from Cuppa into a cup
   brewTime = 3.2;       // seconds for the pressure to reach the top
-  brewTrickle = 14;     // hp per second while brewing
-  brewBonus = 55;       // hp awarded for a green-zone catch
+  brewTrickle = 18;     // hp per second while brewing
+  brewBonus = 140;      // hp awarded for a green-zone catch: trickle + bonus ≈ a full tank
   greenLo = 0.7;
   greenHi = 0.96;
   overflowFill = 97;    // past this the cup runs over — and so does Cuppa
@@ -514,8 +514,8 @@ export class ShiftManager extends Node3D {
         if (target) {
           hint = 'hold SPACE to pour into the cup';
         } else if (inBrewZone) {
-          hint = this.hp < 95 ? 'press SPACE to brew at the urn' : 'you are full — go serve someone!';
-        } else if (this.hp < 25) {
+          hint = this.hp < this.hpMax * 0.95 ? 'press SPACE to brew at the urn' : 'you are full — go serve someone!';
+        } else if (this.hp < this.hpMax * 0.25) {
           hint = 'running dry! brew at the brass urn (back left)';
         } else {
           hint = 'keep the cups full — brew yourself to stay alive';
@@ -528,7 +528,7 @@ export class ShiftManager extends Node3D {
     if (this.moodTimer > 0) {
       this.moodTimer -= dt;
     } else if (!hero.dead) {
-      hero.setMood(this.hp < 30 ? 'worried' : 'ok');
+      hero.setMood(this.hp < this.hpMax * 0.3 ? 'worried' : 'ok');
     }
 
     this.updateHud();
